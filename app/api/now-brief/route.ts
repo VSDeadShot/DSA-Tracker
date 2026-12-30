@@ -12,30 +12,12 @@ export async function GET(request: Request) {
   }
 
   // 2. Determine the user ID to query. 
-  // You can set NOW_BRIEF_USER_ID in your Vercel env variables to hardcode your specific account.
-  let userId = process.env.NOW_BRIEF_USER_ID
+  // NOW_BRIEF_USER_ID must be set in your Vercel env variables. Never infer the account from
+  // the data: signup is public, so any user could make their own account the one selected.
+  const userId = process.env.NOW_BRIEF_USER_ID
 
   if (!userId) {
-    // Fallback: If no env var is set, automatically find the account with the most problems logged.
-    // Since this is your personal app, your main account will undoubtedly be the top user.
-    const activeUsers = await prisma.problem.groupBy({
-      by: ['user_id'],
-      _count: {
-        id: true,
-      },
-      orderBy: {
-        _count: {
-          id: 'desc',
-        },
-      },
-      take: 1,
-    })
-    
-    if (activeUsers.length === 0) {
-      // If the database is completely empty
-      return NextResponse.json({ dueToday: 0 })
-    }
-    userId = activeUsers[0].user_id
+    return NextResponse.json({ error: 'NOW_BRIEF_USER_ID is not configured' }, { status: 500 })
   }
 
   // 3. Query all problems for this user to calculate how many are due today
