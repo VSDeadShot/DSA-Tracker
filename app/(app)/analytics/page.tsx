@@ -34,19 +34,22 @@ export default async function AnalyticsPage() {
   }))
 
   // 2. Calculate Topic Confidence (average of the latest review for each topic)
-  const topicStats: Record<string, { totalConfidence: number; count: number }> = {}
+  // A Map, not a plain object: topic is user input, and a key like "__proto__" would reach Object.prototype
+  const topicStats = new Map<string, { totalConfidence: number; count: number }>()
   for (const p of problems) {
     if (p.reviews.length > 0) {
       const confidence = p.reviews[0].confidence
-      if (!topicStats[p.topic]) {
-        topicStats[p.topic] = { totalConfidence: 0, count: 0 }
+      let stats = topicStats.get(p.topic)
+      if (!stats) {
+        stats = { totalConfidence: 0, count: 0 }
+        topicStats.set(p.topic, stats)
       }
-      topicStats[p.topic].totalConfidence += confidence
-      topicStats[p.topic].count += 1
+      stats.totalConfidence += confidence
+      stats.count += 1
     }
   }
 
-  const topicData = Object.entries(topicStats)
+  const topicData = Array.from(topicStats)
     .map(([topic, stats]) => ({
       topic: topic.charAt(0).toUpperCase() + topic.slice(1),
       avgConfidence: Number((stats.totalConfidence / stats.count).toFixed(2)),
